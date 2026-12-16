@@ -181,7 +181,6 @@
     el.classList.toggle('hidden', state.tab !== 'top');
     if (state.tab !== 'top') return;
     el.innerHTML =
-      '<sakuga-segmented id="segWin" data-aura options="Semana,Mes,Todo" value="' + WIN_LABEL[state.win] + '"></sakuga-segmented>' +
       '<sakuga-segmented id="segKind" data-aura options="Todo,OP,ED,OST" value="' + KIND_LABEL[state.kind] + '"></sakuga-segmented>';
   }
 
