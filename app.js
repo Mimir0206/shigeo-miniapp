@@ -101,10 +101,6 @@
   }
   function fmtTime() { return 0; }
   function toast(msg) {
-    var ns = $('#notify');
-    if (ns && typeof ns.incoming === 'function') {
-      try { ns.incoming(msg); return; } catch (e) {}
-    }
     var el = $('#toastFallback');
     if (!el) return;
     el.textContent = msg;
