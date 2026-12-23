@@ -565,3 +565,18 @@ svg { display: block; }
 .deal-combo-meta {
   font-size: 10.5px; font-weight: 800; margin-top: 3px; letter-spacing: .01em;
 }
+.steam-search-wrap {
+  display: flex; gap: 6px; width: 100%;
+}
+.steam-search {
+  flex: 1; min-width: 0;
+  padding: 9px 11px; border-radius: 6px;
+  border: 3px solid var(--black); background: var(--white); color: var(--black);
+  font-size: 13px; font-weight: 700; outline: none;
+  box-shadow: 3px 3px 0 rgba(255,255,255,.3);
+}
+.steam-search-btn {
+  padding: 0 14px; border-radius: 6px; cursor: pointer;
+  border: 3px solid var(--white); background: var(--black); color: var(--white);
+  font-family: var(--display); font-size: 15px; letter-spacing: .06em;
+}

@@ -77,7 +77,7 @@
 
   // ---------- Estado ----------
   var state = {
-    tab: 'top', win: 'all', kind: 'all', steamFilter: 'all',
+    tab: 'top', win: 'all', kind: 'all', steamFilter: 'all', steamQuery: '',
     tracks: [], deals: [], me: null, summary: null, uploads: [],
     demo: forceDemo, loading: false, token: 0,
     playing: null, sheetTrack: null, pct: 50
@@ -256,6 +256,10 @@
     if (state.tab === 'steam') {
       el.classList.remove('hidden');
       el.innerHTML =
+        '<div class="steam-search-wrap">' +
+          '<input id="steamSearch" class="steam-search" type="search" placeholder="Buscar juego o combos (ej. Dead Space)…" value="' + esc(state.steamQuery) + '">' +
+          '<button id="steamSearchBtn" class="steam-search-btn" type="button">Ir</button>' +
+        '</div>' +
         '<sakuga-segmented id="segSteam" data-aura options="Todo,Combos,50%+,Gratis" value="' + STEAM_LABEL[state.steamFilter] + '"></sakuga-segmented>';
       return;
     }
@@ -384,12 +388,15 @@
           : emptyHtml('Aún no te conozco.', 'Vota algunas canciones con 70% o más y te recomiendo.');
       });
     } else if (state.tab === 'steam') {
-      job = api('steam_deals', { filter: state.steamFilter }).then(function (d) {
+      job = api('steam_deals', { filter: state.steamFilter, q: state.steamQuery }).then(function (d) {
         state.deals = d.deals || [];
-        return '<div class="sec-title">Ofertas destacadas en Steam</div>' +
+        var heading = state.steamQuery
+          ? 'Resultados para «' + state.steamQuery + '»'
+          : (state.steamFilter === 'combos' ? 'Combos que valen más la pena' : 'Ofertas y combos en Steam');
+        return '<div class="sec-title">' + esc(heading) + '</div>' +
           (state.deals.length
             ? state.deals.map(function (item, i) { return dealCardHtml(item, i); }).join('')
-            : emptyHtml('Sin ofertas aquí.', 'No hay juegos en Steam para este filtro ahora mismo.'));
+            : emptyHtml('Sin ofertas aquí.', 'Prueba otro nombre o filtro en Steam.'));
       });
     } else {
       job = api('profile').then(function (p) {
@@ -574,6 +581,13 @@
 
   // ---------- parte 5/5: eventos y arranque ----------
   document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'steamSearchBtn') {
+      var inp = $('#steamSearch');
+      state.steamQuery = inp ? inp.value.trim() : '';
+      haptic('light');
+      loadTab();
+      return;
+    }
     var el = e.target && e.target.closest ? e.target.closest('[data-tab],[data-play],[data-vote],[data-steam-url]') : null;
     if (!el) return;
     if (el.dataset.tab) { setTab(el.dataset.tab); return; }
@@ -583,6 +597,13 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'steamSearch') {
+      e.preventDefault();
+      state.steamQuery = e.target.value.trim();
+      haptic('light');
+      loadTab();
+      return;
+    }
     if (e.key !== 'Enter' && e.key !== ' ') return;
     var el = document.activeElement;
     if (el && el.dataset && el.dataset.steamUrl) { e.preventDefault(); openExternal(el.dataset.steamUrl); return; }
