@@ -68,10 +68,17 @@
     return ((t.emotion_avg == null ? 0 : t.emotion_avg) * t.votes_count + 250) / (t.votes_count + 5);
   }
 
+  var DEMO_DEALS = [
+    { id: -234, name: 'Portal Bundle', discount_percent: 85, original_price: 1998, final_price: 298, currency: 'USD', image: 'https://cdn.akamai.steamstatic.com/steam/apps/620/header.jpg', url: 'https://store.steampowered.com/bundle/234/Portal_Bundle/', expires_at: null, is_bundle: true, items_count: 2, included_names: ['Portal', 'Portal 2'], savings_amount: 1700, per_game_price: 149 },
+    { id: -320795, name: 'Batman: Arkham Collection', discount_percent: 85, original_price: 5999, final_price: 899, currency: 'USD', image: 'https://cdn.akamai.steamstatic.com/steam/apps/208650/header.jpg', url: 'https://store.steampowered.com/sub/320795/', expires_at: null, is_bundle: true, items_count: 4, included_names: ['Arkham Asylum', 'Arkham City', 'Arkham Knight'], savings_amount: 5100, per_game_price: 225 },
+    { id: 1174180, name: 'Red Dead Redemption 2', discount_percent: 75, original_price: 5999, final_price: 1499, currency: 'USD', image: 'https://cdn.akamai.steamstatic.com/steam/apps/1174180/header.jpg', url: 'https://store.steampowered.com/app/1174180/', expires_at: null, is_bundle: false },
+    { id: 1091500, name: 'Cyberpunk 2077', discount_percent: 70, original_price: 5999, final_price: 1799, currency: 'USD', image: 'https://cdn.akamai.steamstatic.com/steam/apps/1091500/header.jpg', url: 'https://store.steampowered.com/app/1091500/', expires_at: null, is_bundle: false }
+  ];
+
   // ---------- Estado ----------
   var state = {
-    tab: 'top', win: 'all', kind: 'all',
-    tracks: [], me: null, summary: null, uploads: [],
+    tab: 'top', win: 'all', kind: 'all', steamFilter: 'all',
+    tracks: [], deals: [], me: null, summary: null, uploads: [],
     demo: forceDemo, loading: false, token: 0,
     playing: null, sheetTrack: null, pct: 50
   };
@@ -176,12 +183,83 @@
   var KIND_LABEL = { all: 'Todo', opening: 'OP', ending: 'ED', ost: 'OST' };
   var KIND_MAP = { 'Todo': 'all', 'OP': 'opening', 'ED': 'ending', 'OST': 'ost' };
 
+  var STEAM_LABEL = { all: 'Todo', combos: 'Combos', big: '50%+', free: 'Gratis' };
+  var STEAM_MAP = { 'Todo': 'all', 'Combos': 'combos', '50%+': 'big', 'Gratis': 'free' };
+
+  function fmtSteamPrice(cents, currency) {
+    if (cents == null) return '—';
+    if (cents <= 0) return 'GRATIS';
+    var amount = (Number(cents) / 100).toFixed(2);
+    if (currency === 'EUR') return amount + '€';
+    if (currency && currency !== 'USD') return amount + ' ' + currency;
+    return '$' + amount;
+  }
+
+  function dealCardHtml(d, index) {
+    var isFree = d.discount_percent >= 100 || d.final_price === 0;
+    var isCombo = Boolean(d.is_bundle);
+    var badge = isFree ? 'GRATIS' : '-' + d.discount_percent + '%';
+    var expText = '';
+    if (d.expires_at) {
+      try {
+        var dt = new Date(d.expires_at);
+        expText = 'Hasta ' + dt.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+      } catch (e) {}
+    }
+    var comboMeta = '';
+    if (isCombo) {
+      var parts = [];
+      if (d.per_game_price != null) parts.push('≈ ' + fmtSteamPrice(d.per_game_price, d.currency) + ' / ítem');
+      if (d.savings_amount != null && d.savings_amount > 0) parts.push('ahorras ' + fmtSteamPrice(d.savings_amount, d.currency));
+      comboMeta = parts.join(' · ');
+    }
+    var includedLine = (isCombo && d.included_names && d.included_names.length)
+      ? d.included_names.slice(0, 3).join(' + ') + (d.items_count && d.items_count > 3 ? ' + más' : '')
+      : '';
+    var img = d.image || ('https://cdn.akamai.steamstatic.com/steam/apps/' + encodeURIComponent(String(Math.abs(d.id))) + '/header.jpg');
+    return '' +
+      '<article class="deal-card' + (isFree ? ' is-free' : '') + (isCombo ? ' is-combo' : '') + '" style="--d:' + Math.min(index * 40, 320) + 'ms" data-steam-url="' + esc(d.url) + '" tabindex="0" role="link" aria-label="' + esc(d.name) + ' ' + esc(badge) + '">' +
+        '<div class="deal-img-wrap">' +
+          '<img class="deal-img" src="' + esc(img) + '" alt="' + esc(d.name) + '" loading="lazy">' +
+          '<span class="deal-badge">' + esc(badge) + '</span>' +
+        '</div>' +
+        '<div class="deal-body">' +
+          (isCombo ? '<div class="deal-tag">COMBO · ' + esc(d.items_count || 2) + ' ÍTEMS</div>' : '') +
+          '<h3 class="deal-title">' + esc(d.name) + '</h3>' +
+          (includedLine ? '<div class="deal-incl">' + esc(includedLine) + '</div>' : '') +
+          '<div class="deal-prices">' +
+            '<span class="deal-final">' + esc(fmtSteamPrice(d.final_price, d.currency)) + '</span>' +
+            (d.original_price && !isFree ? '<span class="deal-orig">' + esc(fmtSteamPrice(d.original_price, d.currency)) + '</span>' : '') +
+          '</div>' +
+          (comboMeta ? '<div class="deal-combo-meta">' + esc(comboMeta) + '</div>' : '') +
+          (expText ? '<div class="deal-exp">' + esc(expText) + '</div>' : '') +
+        '</div>' +
+      '</article>';
+  }
+
+  function openExternal(url) {
+    if (!url) return;
+    try {
+      if (tg && typeof tg.openLink === 'function') { tg.openLink(url); return; }
+    } catch (e) {}
+    window.open(url, '_blank', 'noopener');
+  }
+
   function renderFilters() {
     var el = $('#filters');
-    el.classList.toggle('hidden', state.tab !== 'top');
-    if (state.tab !== 'top') return;
-    el.innerHTML =
-      '<sakuga-segmented id="segKind" data-aura options="Todo,OP,ED,OST" value="' + KIND_LABEL[state.kind] + '"></sakuga-segmented>';
+    if (state.tab === 'top') {
+      el.classList.remove('hidden');
+      el.innerHTML =
+        '<sakuga-segmented id="segKind" data-aura options="Todo,OP,ED,OST" value="' + KIND_LABEL[state.kind] + '"></sakuga-segmented>';
+      return;
+    }
+    if (state.tab === 'steam') {
+      el.classList.remove('hidden');
+      el.innerHTML =
+        '<sakuga-segmented id="segSteam" data-aura options="Todo,Combos,50%+,Gratis" value="' + STEAM_LABEL[state.steamFilter] + '"></sakuga-segmented>';
+      return;
+    }
+    el.classList.add('hidden');
   }
 
   function renderMeChip() {
@@ -248,6 +326,17 @@
       return '<div class="sec-title">Recomendado para ti</div>' +
         rec.map(function (t, i) { return cardHtml(t, null, t.reason, i); }).join('');
     }
+    if (state.tab === 'steam') {
+      var dlist = DEMO_DEALS.slice();
+      if (state.steamFilter === 'combos') dlist = dlist.filter(function (x) { return Boolean(x.is_bundle); });
+      if (state.steamFilter === 'big') dlist = dlist.filter(function (x) { return x.discount_percent >= 50; });
+      if (state.steamFilter === 'free') dlist = dlist.filter(function (x) { return x.discount_percent >= 100 || x.final_price === 0; });
+      state.deals = dlist;
+      return '<div class="sec-title">' + (state.steamFilter === 'combos' ? 'Combos que valen más la pena' : 'Ofertas y combos en Steam') + '</div>' +
+        (dlist.length
+          ? dlist.map(function (d, i) { return dealCardHtml(d, i); }).join('')
+          : emptyHtml('Nada en este filtro.', 'No hay ofertas Steam que coincidan ahora mismo.'));
+    }
     state.tracks = [];
     return profileHtml(
       { display_name: (tgUser && tgUser.first_name) || 'Invitado', username: tgUser ? tgUser.username : null },
@@ -293,6 +382,14 @@
           ? '<div class="sec-title">Recomendado para ti</div>' +
             state.tracks.map(function (t, i) { return cardHtml(t, null, t.reason, i); }).join('')
           : emptyHtml('Aún no te conozco.', 'Vota algunas canciones con 70% o más y te recomiendo.');
+      });
+    } else if (state.tab === 'steam') {
+      job = api('steam_deals', { filter: state.steamFilter }).then(function (d) {
+        state.deals = d.deals || [];
+        return '<div class="sec-title">Ofertas destacadas en Steam</div>' +
+          (state.deals.length
+            ? state.deals.map(function (item, i) { return dealCardHtml(item, i); }).join('')
+            : emptyHtml('Sin ofertas aquí.', 'No hay juegos en Steam para este filtro ahora mismo.'));
       });
     } else {
       job = api('profile').then(function (p) {
@@ -477,9 +574,10 @@
 
   // ---------- parte 5/5: eventos y arranque ----------
   document.addEventListener('click', function (e) {
-    var el = e.target && e.target.closest ? e.target.closest('[data-tab],[data-play],[data-vote]') : null;
+    var el = e.target && e.target.closest ? e.target.closest('[data-tab],[data-play],[data-vote],[data-steam-url]') : null;
     if (!el) return;
     if (el.dataset.tab) { setTab(el.dataset.tab); return; }
+    if (el.dataset.steamUrl) { openExternal(el.dataset.steamUrl); return; }
     if (el.dataset.play) { e.stopPropagation(); togglePlay(el.dataset.play); return; }
     if (el.dataset.vote) { openSheet(el.dataset.vote); }
   });
@@ -487,6 +585,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     var el = document.activeElement;
+    if (el && el.dataset && el.dataset.steamUrl) { e.preventDefault(); openExternal(el.dataset.steamUrl); return; }
     if (el && el.dataset && el.dataset.vote) { e.preventDefault(); openSheet(el.dataset.vote); }
   });
 
@@ -499,6 +598,9 @@
     } else if (t.id === 'segKind') {
       var k = e.detail && KIND_MAP[e.detail.value];
       if (k) { state.kind = k; haptic('light'); loadTab(); }
+    } else if (t.id === 'segSteam') {
+      var sf = e.detail && STEAM_MAP[e.detail.value];
+      if (sf) { state.steamFilter = sf; haptic('light'); loadTab(); }
     } else if (t.id === 'dial') {
       var raw = (e.detail && e.detail.value != null) ? e.detail.value : t.value;
       var p = pctFromDial(raw);
