@@ -580,4 +580,73 @@ svg { display: block; }
   padding: 0 18px; border-radius: 6px; cursor: pointer;
   border: 3px solid var(--white); background: var(--black); color: var(--white);
   font-family: var(--display); font-size: 15px; letter-spacing: .06em;
+  touch-action: manipulation;
+}
+
+/* Mobile-first responsive polish (telefonos 320px-430px y safe areas) */
+button, .card, .deal-card, .steam-search { touch-action: manipulation; }
+.app { min-height: 100dvh; }
+.hdr {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+.filters {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.filters::-webkit-scrollbar { display: none; }
+.filters sakuga-segmented {
+  display: block;
+  min-width: max-content;
+  width: 100%;
+}
+.list {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+.nav {
+  padding-left: max(4px, env(safe-area-inset-left));
+  padding-right: max(4px, env(safe-area-inset-right));
+}
+.nav button { min-width: 0; white-space: nowrap; }
+.steam-search { font-size: 16px; min-height: 44px; }
+.steam-search-btn { min-height: 44px; }
+.sheet { max-height: 92dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+@media (max-width: 420px) {
+  .hdr { padding-left: 12px; padding-right: 12px; }
+  .filters { padding-left: 12px; padding-right: 12px; }
+  .list { padding-left: 12px; padding-right: 12px; gap: 14px; }
+  .brand h1 { font-size: 26px; }
+  .brand p { font-size: 8.5px; letter-spacing: .18em; }
+  .me { max-width: 44vw; }
+  .nav button svg { width: 20px; height: 20px; }
+  .nav button span { font-size: 9px; letter-spacing: .02em; }
+  .deal-card {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+  .deal-img-wrap { width: 104px; height: 54px; }
+  .deal-final { font-size: 17px; }
+  .sh-pct { font-size: 64px; }
+}
+
+@media (max-width: 380px) {
+  .deal-card {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 12px;
+  }
+  .deal-img-wrap {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 460 / 215;
+  }
+  .deal-badge { font-size: 13px; padding: 4px 7px; right: 6px; bottom: 6px; }
+  .deal-title { font-size: 14px; }
+  .deal-final { font-size: 20px; }
 }
