@@ -183,8 +183,8 @@
   var KIND_LABEL = { all: 'Todo', opening: 'OP', ending: 'ED', ost: 'OST' };
   var KIND_MAP = { 'Todo': 'all', 'OP': 'opening', 'ED': 'ending', 'OST': 'ost' };
 
-  var STEAM_LABEL = { all: 'Todo', combos: 'Combos', big: '50%+', free: 'Gratis' };
-  var STEAM_MAP = { 'Todo': 'all', 'Combos': 'combos', '50%+': 'big', 'Gratis': 'free' };
+  var STEAM_LABEL = { all: 'Todo', single: 'Juegos', combos: 'Combos', big: '50%+', free: 'Gratis' };
+  var STEAM_MAP = { 'Todo': 'all', 'Juegos': 'single', 'Combos': 'combos', '50%+': 'big', 'Gratis': 'free' };
 
   function fmtSteamPrice(cents, currency) {
     if (cents == null) return '—';
@@ -260,7 +260,7 @@
           '<input id="steamSearch" class="steam-search" type="search" placeholder="Buscar juego o combos (ej. Dead Space)…" value="' + esc(state.steamQuery) + '">' +
           '<button id="steamSearchBtn" class="steam-search-btn" type="button">Ir</button>' +
         '</div>' +
-        '<sakuga-segmented id="segSteam" data-aura options="Todo,Combos,50%+,Gratis" value="' + STEAM_LABEL[state.steamFilter] + '"></sakuga-segmented>';
+        '<sakuga-segmented id="segSteam" data-aura options="Todo,Juegos,Combos,50%+,Gratis" value="' + STEAM_LABEL[state.steamFilter] + '"></sakuga-segmented>';
       return;
     }
     el.classList.add('hidden');
@@ -332,6 +332,7 @@
     }
     if (state.tab === 'steam') {
       var dlist = DEMO_DEALS.slice();
+      if (state.steamFilter === 'single') dlist = dlist.filter(function (x) { return !x.is_bundle; });
       if (state.steamFilter === 'combos') dlist = dlist.filter(function (x) { return Boolean(x.is_bundle); });
       if (state.steamFilter === 'big') dlist = dlist.filter(function (x) { return x.discount_percent >= 50; });
       if (state.steamFilter === 'free') dlist = dlist.filter(function (x) { return x.discount_percent >= 100 || x.final_price === 0; });
@@ -392,7 +393,9 @@
         state.deals = d.deals || [];
         var heading = state.steamQuery
           ? 'Resultados para «' + state.steamQuery + '»'
-          : (state.steamFilter === 'combos' ? 'Combos que valen más la pena' : 'Ofertas y combos en Steam');
+          : (state.steamFilter === 'combos'
+            ? 'Combos que valen más la pena'
+            : (state.steamFilter === 'single' ? 'Descuentos individuales' : 'Ofertas y combos en Steam'));
         return '<div class="sec-title">' + esc(heading) + '</div>' +
           (state.deals.length
             ? state.deals.map(function (item, i) { return dealCardHtml(item, i); }).join('')
